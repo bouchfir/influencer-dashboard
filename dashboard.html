@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="assets/css/admin.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <h1>Admin Dashboard</h1>
+    <p class="sub">Créer / supprimer des influenceurs + gérer leurs profils</p>
+  </div>
+  <div class="top-actions">
+    <span class="pill">Admin</span>
+    <button class="btn ghost" id="resetAll">Reset DB</button>
+    <button class="btn danger" onclick="logout()">Déconnexion</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card full">
+    <div class="tabs">
+      <button class="tab active" data-tab="accounts">Comptes (Users)</button>
+      <button class="tab" data-tab="profiles">Profils (Influenceurs)</button>
+    </div>
+
+    <!-- Accounts -->
+    <div class="tabpane show" id="tab-accounts">
+      <div class="split">
+        <div>
+          <h2>Comptes</h2>
+          <p class="sub">Ajoute/supprime des comptes influenceurs (role=influenceur)</p>
+        </div>
+        <div class="search">
+          <input id="searchUsers" placeholder="Rechercher username/role..." />
+        </div>
+      </div>
+
+      <form id="addUserForm" class="form">
+        <div class="row">
+          <div class="field">
+            <label>Username *</label>
+            <input id="uUsername" required placeholder="ex: sara" />
+          </div>
+          <div class="field">
+            <label>Password *</label>
+            <input id="uPassword" required placeholder="ex: 1234" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Role *</label>
+            <select id="uRole">
+              <option value="influenceur" selected>influenceur</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Créer aussi le profil influenceur ?</label>
+            <select id="uCreateProfile">
+              <option value="yes" selected>Oui</option>
+              <option value="no">Non</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="help" id="userMsg"></p>
+        <button class="btn" type="submit">Ajouter le compte</button>
+      </form>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Profiles -->
+    <div class="tabpane" id="tab-profiles">
+      <div class="split">
+        <div>
+          <h2>Profils influenceurs</h2>
+          <p class="sub">Gère les infos affichées sur la page influenceur</p>
+        </div>
+        <div class="search">
+          <input id="searchInf" placeholder="Rechercher username/nom/plateforme..." />
+        </div>
+      </div>
+
+      <form id="addInfForm" class="form">
+        <div class="row">
+          <div class="field">
+            <label>Username *</label>
+            <input id="iUsername" required placeholder="doit exister comme user" />
+          </div>
+          <div class="field">
+            <label>Nom</label>
+            <input id="iName" placeholder="ex: Sara" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>Plateforme</label>
+            <input id="iPlatform" placeholder="Instagram / TikTok" />
+          </div>
+          <div class="field">
+            <label>Followers</label>
+            <input id="iFollowers" type="number" min="0" placeholder="120000" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>Engagement (%)</label>
+            <input id="iEngagement" type="number" min="0" step="0.1" placeholder="4.2" />
+          </div>
+          <div class="field">
+            <label>Vues</label>
+            <input id="iViews" type="number" min="0" placeholder="500000" />
+          </div>
+        </div>
+
+        <p class="help" id="infMsg"></p>
+        <button class="btn" type="submit">Ajouter / Mettre à jour</button>
+      </form>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Nom</th>
+              <th>Plateforme</th>
+              <th>Followers</th>
+              <th>Engagement</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="infTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+  <section class="card full">
+  <div class="split">
+    <div>
+      <h2>Analytics</h2>
+      <p class="sub">Vue globale + détail par influenceur</p>
+    </div>
+
+    <div class="row" style="max-width:420px;">
+      <div class="field">
+        <label>Choisir un influenceur</label>
+        <select id="analyticsSelect"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-card">
+      <h3>Followers (Top)</h3>
+      <canvas id="chartFollowers"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Engagement (%)</h3>
+      <canvas id="chartEngagement"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <h3>Vues</h3>
+      <canvas id="chartViews"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</main>
+
+<script src="assets/js/auth.js"></script>
+<script>
+  const me = getCurrentUser();
+  if (!me || me.role !== "admin") window.location.href = "index.html";
+</script>
+<script src="assets/js/admin-db.js"></script>
+</body>
+</html>

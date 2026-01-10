@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connexion</title>
+
+  <link rel="stylesheet" href="assets/css/login.css" />
+  <link rel="icon" href="data:,">
+
+</head>
+<body>
+
+  <div class="shell">
+    <!-- Left / Promo -->
+    <section class="promo">
+      <div class="badge">
+        <span class="dot"></span>
+        <span>Influencer Platform • Secure Login</span>
+      </div>
+
+      <h1>Connecte-toi et accède à ton espace.</h1>
+      <p>Un tableau de bord clair pour suivre tes performances et gérer tes données, selon ton rôle.</p>
+
+      <div class="features">
+        <div class="feature">
+          <div class="icon">📊</div>
+          <div>
+            <strong>Statistiques rapides</strong>
+            <span>Accès immédiat à tes chiffres clés.</span>
+          </div>
+        </div>
+
+        <div class="feature">
+          <div class="icon">🔐</div>
+          <div>
+            <strong>Accès par rôle</strong>
+            <span>Admin ou influenceur : redirection automatique.</span>
+          </div>
+        </div>
+
+        <div class="feature">
+          <div class="icon">⚡</div>
+          <div>
+            <strong>Simple & rapide</strong>
+            <span>Connexion fluide et interface moderne.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wave"></div>
+    </section>
+
+    <!-- Right / Login -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Connexion</h2>
+        <p>Entre tes identifiants pour continuer.</p>
+      </div>
+
+      <form class="login-form">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" type="text" placeholder="ex: admin" required />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input id="password" type="password" placeholder="••••••••" required />
+            <button class="toggle" type="button" aria-label="Afficher/Masquer mot de passe">
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <button class="btn" type="submit">Se connecter</button>
+
+        <p id="error" class="error"></p>
+
+        <div class="hint">
+          <span>Astuce :</span> admin → dashboard, influenceur → influencer
+        </div>
+      </form>
+
+      <div class="panel-footer">
+        <small>© 2026 • Projet JavaScript</small>
+      </div>
+    </section>
+  </div>
+
+  <!-- UX (optionnel) -->
+  <script src="assets/js/login-ui.js"></script>
+
+  <!-- Auth (ton code login) -->
+  <script src="assets/js/auth.js"></script>
+</body>
+</html>

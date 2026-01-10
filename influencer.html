@@ -1,0 +1,7 @@
+<script src="assets/js/auth.js"></script>
+<script>
+  const user = getCurrentUser();
+  if (!user || user.role !== "influenceur") {
+    window.location.href = "index.html";
+  }
+</script>
