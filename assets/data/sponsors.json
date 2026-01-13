@@ -1,0 +1,20 @@
+[
+    {
+        "id": 1,
+        "name": "Nike",
+        "sector": "Sportswear",
+        "contact": "contact@nike.com"
+    },
+    {
+        "id": 2,
+        "name": "Samsung",
+        "sector": "Electronics",
+        "contact": "partnerships@samsung.com"
+    },
+    {
+        "id": 3,
+        "name": "HelloFresh",
+        "sector": "Food",
+        "contact": "marketing@hellofresh.com"
+    }
+]

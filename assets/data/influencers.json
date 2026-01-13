@@ -1,0 +1,23 @@
+[
+    {
+        "id": 1,
+        "name": "Sarah Jones",
+        "platform": "Instagram",
+        "followers": 150000,
+        "niche": "Fashion"
+    },
+    {
+        "id": 2,
+        "name": "Tech Reviewer",
+        "platform": "YouTube",
+        "followers": 500000,
+        "niche": "Technology"
+    },
+    {
+        "id": 3,
+        "name": "Foodie Anna",
+        "platform": "TikTok",
+        "followers": 200000,
+        "niche": "Food"
+    }
+]

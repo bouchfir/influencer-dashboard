@@ -1,201 +1,204 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard</title>
-  <link rel="stylesheet" href="assets/css/admin.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Influencer Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    // Immediate Auth Check
+    if (!localStorage.getItem('currentUser')) {
+      window.location.href = 'index.html';
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1f2937;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .glass-panel {
+      background: rgba(31, 41, 55, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(75, 85, 99, 0.4);
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            dark: {
+              bg: '#0f172a',
+              surface: '#1e293b',
+              border: '#334155'
+            },
+            brand: {
+              500: '#6366f1',
+              600: '#4f46e5',
+            }
+          }
+        }
+      }
+    }
+  </script>
 </head>
-<body>
 
-<header class="topbar">
-  <div>
-    <h1>Admin Dashboard</h1>
-    <p class="sub">Créer / supprimer des influenceurs + gérer leurs profils</p>
-  </div>
-  <div class="top-actions">
-    <span class="pill">Admin</span>
-    <button class="btn ghost" id="resetAll">Reset DB</button>
-    <button class="btn danger" onclick="logout()">Déconnexion</button>
-  </div>
-</header>
+<body class="bg-dark-bg text-gray-100 font-sans overflow-hidden">
 
-<main class="grid">
-  <section class="card full">
-    <div class="tabs">
-      <button class="tab active" data-tab="accounts">Comptes (Users)</button>
-      <button class="tab" data-tab="profiles">Profils (Influenceurs)</button>
-    </div>
-
-    <!-- Accounts -->
-    <div class="tabpane show" id="tab-accounts">
-      <div class="split">
-        <div>
-          <h2>Comptes</h2>
-          <p class="sub">Ajoute/supprime des comptes influenceurs (role=influenceur)</p>
-        </div>
-        <div class="search">
-          <input id="searchUsers" placeholder="Rechercher username/role..." />
-        </div>
+  <div class="flex h-screen">
+    <!-- Sidebar -->
+    <aside
+      class="w-64 bg-dark-surface border-r border-dark-border flex flex-col transition-all duration-300 transform hidden md:flex"
+      id="sidebar">
+      <div class="p-6 flex items-center gap-3 border-b border-dark-border">
+        <div
+          class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold">
+          I</div>
+        <span
+          class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">InfluencerDB</span>
       </div>
 
-      <form id="addUserForm" class="form">
-        <div class="row">
-          <div class="field">
-            <label>Username *</label>
-            <input id="uUsername" required placeholder="ex: sara" />
-          </div>
-          <div class="field">
-            <label>Password *</label>
-            <input id="uPassword" required placeholder="ex: 1234" />
-          </div>
-        </div>
-        <div class="row">
-          <div class="field">
-            <label>Role *</label>
-            <select id="uRole">
-              <option value="influenceur" selected>influenceur</option>
-              <option value="admin">admin</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Créer aussi le profil influenceur ?</label>
-            <select id="uCreateProfile">
-              <option value="yes" selected>Oui</option>
-              <option value="no">Non</option>
-            </select>
-          </div>
-        </div>
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+        <a href="#" data-view="dashboard"
+          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group active">
+          <i class="fas fa-chart-pie w-5 group-hover:text-brand-500 transition-colors"></i>
+          <span data-i18n="nav.dashboard">Dashboard</span>
+        </a>
+        <a href="#" data-view="users"
+          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          <i class="fas fa-users w-5 group-hover:text-brand-500 transition-colors"></i>
+          <span data-i18n="nav.users">Users</span>
+        </a>
+        <a href="#" data-view="influencers"
+          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          <i class="fas fa-star w-5 group-hover:text-brand-500 transition-colors"></i>
+          <span data-i18n="nav.influencers">Influencers</span>
+        </a>
+        <a href="#" data-view="publications"
+          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          <i class="fas fa-share-alt w-5 group-hover:text-brand-500 transition-colors"></i>
+          <span data-i18n="nav.publications">Publications</span>
+        </a>
+        <a href="#" data-view="sponsors"
+          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          <i class="fas fa-handshake w-5 group-hover:text-brand-500 transition-colors"></i>
+          <span data-i18n="nav.sponsors">Sponsors</span>
+        </a>
+        <a href="#" data-view="campaigns"
+          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          <i class="fas fa-bullhorn w-5 group-hover:text-brand-500 transition-colors"></i>
+          <span data-i18n="nav.campaigns">Campaigns</span>
+        </a>
+      </nav>
 
-        <p class="help" id="userMsg"></p>
-        <button class="btn" type="submit">Ajouter le compte</button>
-      </form>
-
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Role</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="usersTbody"></tbody>
-        </table>
+      <div class="p-4 border-t border-dark-border">
+        <button id="logoutBtn"
+          class="flex items-center gap-3 w-full px-4 py-3 text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-lg transition-all">
+          <i class="fas fa-sign-out-alt"></i>
+          <span data-i18n="nav.logout">Logout</span>
+        </button>
       </div>
-    </div>
+    </aside>
 
-    <!-- Profiles -->
-    <div class="tabpane" id="tab-profiles">
-      <div class="split">
-        <div>
-          <h2>Profils influenceurs</h2>
-          <p class="sub">Gère les infos affichées sur la page influenceur</p>
-        </div>
-        <div class="search">
-          <input id="searchInf" placeholder="Rechercher username/nom/plateforme..." />
-        </div>
-      </div>
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 flex flex-col min-w-0 bg-dark-bg">
 
-      <form id="addInfForm" class="form">
-        <div class="row">
-          <div class="field">
-            <label>Username *</label>
-            <input id="iUsername" required placeholder="doit exister comme user" />
-          </div>
-          <div class="field">
-            <label>Nom</label>
-            <input id="iName" placeholder="ex: Sara" />
-          </div>
+      <!-- Navbar -->
+      <header class="h-16 bg-dark-surface border-b border-dark-border flex items-center justify-between px-6 z-10">
+        <div class="flex items-center gap-4">
+          <button id="sidebarToggle" class="md:hidden text-gray-400 hover:text-white">
+            <i class="fas fa-bars text-xl"></i>
+          </button>
+          <h2 id="pageTitle" class="text-xl font-semibold text-white">Dashboard</h2>
         </div>
 
-        <div class="row">
-          <div class="field">
-            <label>Plateforme</label>
-            <input id="iPlatform" placeholder="Instagram / TikTok" />
+        <div class="flex items-center gap-6">
+          <!-- Language Switcher -->
+          <div class="relative group">
+            <button class="flex items-center gap-2 text-gray-400 hover:text-white">
+              <i class="fas fa-globe"></i>
+              <span id="currentLang" class="uppercase">EN</span>
+              <i class="fas fa-chevron-down text-xs"></i>
+            </button>
+            <div
+              class="absolute right-0 mt-2 w-32 bg-dark-surface border border-dark-border rounded-lg shadow-xl py-1 hidden group-hover:block">
+              <button onclick="setLanguage('en')"
+                class="block w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">English</button>
+              <button onclick="setLanguage('fr')"
+                class="block w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">Français</button>
+              <button onclick="setLanguage('ar')"
+                class="block w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white text-right">العربية</button>
+            </div>
           </div>
-          <div class="field">
-            <label>Followers</label>
-            <input id="iFollowers" type="number" min="0" placeholder="120000" />
+
+          <!-- User Profile -->
+          <div class="flex items-center gap-3">
+            <div
+              class="w-8 h-8 rounded-full bg-brand-600 flex items-center justify-center text-white text-sm font-bold">A
+            </div>
+            <span class="text-sm font-medium text-gray-300 hidden sm:block">Admin</span>
           </div>
         </div>
+      </header>
 
-        <div class="row">
-          <div class="field">
-            <label>Engagement (%)</label>
-            <input id="iEngagement" type="number" min="0" step="0.1" placeholder="4.2" />
-          </div>
-          <div class="field">
-            <label>Vues</label>
-            <input id="iViews" type="number" min="0" placeholder="500000" />
-          </div>
-        </div>
+      <!-- Main Content Area -->
+      <main id="main-content" class="flex-1 overflow-x-hidden overflow-y-auto p-6 relative">
+        <!-- Dynamic Content Injected Here -->
+      </main>
 
-        <p class="help" id="infMsg"></p>
-        <button class="btn" type="submit">Ajouter / Mettre à jour</button>
-      </form>
-
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Nom</th>
-              <th>Plateforme</th>
-              <th>Followers</th>
-              <th>Engagement</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="infTbody"></tbody>
-        </table>
-      </div>
-    </div>
-
-  </section>
-  <section class="card full">
-  <div class="split">
-    <div>
-      <h2>Analytics</h2>
-      <p class="sub">Vue globale + détail par influenceur</p>
-    </div>
-
-    <div class="row" style="max-width:420px;">
-      <div class="field">
-        <label>Choisir un influenceur</label>
-        <select id="analyticsSelect"></select>
-      </div>
     </div>
   </div>
 
-  <div class="charts">
-    <div class="chart-card">
-      <h3>Followers (Top)</h3>
-      <canvas id="chartFollowers"></canvas>
-    </div>
+  <!-- Modals Container -->
+  <div id="modal-container"></div>
 
-    <div class="chart-card">
-      <h3>Engagement (%)</h3>
-      <canvas id="chartEngagement"></canvas>
-    </div>
-
-    <div class="chart-card">
-      <h3>Vues</h3>
-      <canvas id="chartViews"></canvas>
-    </div>
-  </div>
-</section>
-
-<!-- Chart.js CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-</main>
-
-<script src="assets/js/auth.js"></script>
-<script>
-  const me = getCurrentUser();
-  if (!me || me.role !== "admin") window.location.href = "index.html";
-</script>
-<script src="assets/js/admin-db.js"></script>
+  <!-- Scripts -->
+  <!-- Scripts: Loaded Sequentially for compatibility -->
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/views.js"></script>
+  <script src="assets/js/app.js"></script>
 </body>
+
 </html>

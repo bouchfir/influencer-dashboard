@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1,
+        "name": "Summer Collection Launch",
+        "brand": "Nike",
+        "budget": 50000,
+        "status": "Active",
+        "dates": "2023-06-01 to 2023-08-31"
+    },
+    {
+        "id": 2,
+        "name": "Galaxy S24 Promo",
+        "brand": "Samsung",
+        "budget": 100000,
+        "status": "Planned",
+        "dates": "2024-01-15 to 2024-03-01"
+    },
+    {
+        "id": 3,
+        "name": "Holiday Special",
+        "brand": "HelloFresh",
+        "budget": 30000,
+        "status": "Completed",
+        "dates": "2022-12-01 to 2022-12-31"
+    }
+]

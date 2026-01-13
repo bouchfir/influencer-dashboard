@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1,
+        "influencerId": 1,
+        "platform": "Instagram",
+        "type": "Post",
+        "date": "2023-10-01",
+        "engagement": "5.2%"
+    },
+    {
+        "id": 2,
+        "influencerId": 2,
+        "platform": "YouTube",
+        "type": "Video",
+        "date": "2023-10-05",
+        "engagement": "8.1%"
+    },
+    {
+        "id": 3,
+        "influencerId": 1,
+        "platform": "Instagram",
+        "type": "Story",
+        "date": "2023-10-10",
+        "engagement": "12%"
+    }
+]
