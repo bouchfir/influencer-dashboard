@@ -1,5 +1,10 @@
-// i18n.js - No Module
+/**
+ * i18n.js - Internationalization Module
+ * Handles translations and language switching (EN, FR, AR).
+ */
 (function (window) {
+    'use strict';
+
     const translations = {
         en: {
             nav: {
@@ -90,15 +95,28 @@
         }
     };
 
+    /**
+     * Get current language from local storage.
+     * @returns {string} Language code (default: 'en')
+     */
     function getLang() {
         return localStorage.getItem('lang') || 'en';
     }
 
+    /**
+     * Set language and reload the page.
+     * @param {string} lang - Language code
+     */
     function setLang(lang) {
         localStorage.setItem('lang', lang);
         location.reload();
     }
 
+    /**
+     * Translate a key.
+     * @param {string} key - Dot-notation key (e.g. 'nav.dashboard')
+     * @returns {string} Translated string or original key if not found
+     */
     function t(key) {
         const lang = getLang();
         const keys = key.split('.');
@@ -109,6 +127,9 @@
         return val;
     }
 
+    /**
+     * Update DOM elements with data-i18n attribute.
+     */
     function updateDOM() {
         const lang = getLang();
         document.documentElement.lang = lang;

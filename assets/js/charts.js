@@ -1,8 +1,15 @@
-// charts.js - No Module
+/**
+ * charts.js - Chart.js Wrapper Module
+ * Handles all chart rendering and updates for the dashboard.
+ */
 (function (window) {
+    'use strict';
 
     const charts = {};
 
+    /**
+     * Initialize all charts on the dashboard.
+     */
     function initCharts() {
         const commonOptions = {
             responsive: true,
@@ -114,6 +121,9 @@
         }
     }
 
+    /**
+     * Update charts with new random data (Simulation).
+     */
     function updateCharts() {
         if (charts.pie) {
             charts.pie.data.datasets[0].data = Array.from({ length: 4 }, () => Math.floor(Math.random() * 100));

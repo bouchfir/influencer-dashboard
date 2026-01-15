@@ -1,28 +1,39 @@
-// app.js - No Module
+/**
+ * app.js - Main Application Logic
+ * Orchestrates the application flow, routing, and CRUD operations.
+ */
 (function (window) {
-    // Dependencies
+    'use strict';
+
+
     const Auth = window.Auth;
     const DataManager = window.DataManager;
     const Views = window.Views;
     const ChartsManager = window.ChartsManager;
     const I18n = window.I18n;
 
-    // Schemas
+
     const SCHEMAS = {
         users: ['username', 'role'],
-        influencers: ['name', 'platform', 'followers', 'niche'],
+        influencers: ['name', 'platform_link', 'followers', 'niche'],
         publications: ['platform', 'type', 'date', 'engagement'],
         sponsors: ['name', 'sector', 'contact'],
         campaigns: ['name', 'brand', 'budget', 'status']
     };
 
     class App {
+        /**
+         * constructor() - Démarre l'application et vérifie si l'utilisateur est connecté
+         */
         constructor() {
             this.user = Auth.checkAuth();
             this.currentView = 'dashboard';
             this.init();
         }
 
+        /**
+         * init() - Initialise les événements (clics, traduction, navigation)
+         */
         async init() {
             I18n.updateDOM();
             await DataManager.init();
@@ -36,79 +47,172 @@
                 });
             });
 
-            document.getElementById('logoutBtn')?.addEventListener('click', Auth.logout);
+            // Setup Logout
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', Auth.logout);
+            }
 
             // Initial Render
             this.navigate('dashboard');
-
-            // Mobile Toggle
-            document.getElementById('sidebarToggle')?.addEventListener('click', () => {
-                document.getElementById('sidebar').classList.toggle('hidden');
-            });
         }
 
-        navigate(viewName) {
+        /**
+         * Navigate to a specific view. mn lakher navigate() - Change de page (dashboard, utilisateurs, etc.)
+         * @param {string} viewName - The name of the view to navigate to
+         */
+        async navigate(viewName) {
             this.currentView = viewName;
 
             // Update Sidebar Active State
             document.querySelectorAll('.nav-link').forEach(el => {
-                if (el.dataset.view === viewName) {
-                    el.classList.add('bg-gray-800', 'text-white');
-                    el.classList.remove('text-gray-400');
-                } else {
-                    el.classList.remove('bg-gray-800', 'text-white');
-                    el.classList.add('text-gray-400');
-                }
+                const isActive = el.dataset.view === viewName;
+                el.classList.toggle('bg-gray-800', isActive);
+                el.classList.toggle('text-white', isActive);
+                el.classList.toggle('text-gray-400', !isActive);
             });
 
-            // Update Title
+            // Update Page Title
             const titleEl = document.getElementById('pageTitle');
-            if (titleEl) titleEl.innerText = I18n.t('nav.' + viewName);
+            if (titleEl) {
+                titleEl.innerText = I18n.t('nav.' + viewName);
+            }
 
             const container = document.getElementById('main-content');
             container.innerHTML = '';
 
             if (viewName === 'dashboard') {
-                container.innerHTML = Views.dashboard();
-                this.updateKPIs();
-                ChartsManager.initCharts();
+                await this.loadDashboard(container);
+            } else if (SCHEMAS[viewName]) {
+                await this.loadListView(viewName, container);
+            }
+        }
+
+        /**
+         * loadDashboard() - Affiche le tableau de bord avec graphiques
+         * @param {HTMLElement} container 
+         */
+        async loadDashboard(container) {
+            try {
+                // Fetch influencers for dropdown
+                const influencers = await DataManager.getAll('influencers');
+
+                container.innerHTML = Views.dashboard(influencers);
+
+                await this.updateKPIs();
+                if (ChartsManager) ChartsManager.initCharts();
 
                 // Filter Listener
                 const filter = container.querySelector('select');
-                if (filter) filter.addEventListener('change', ChartsManager.updateCharts);
+                if (filter && ChartsManager) {
+                    filter.addEventListener('change', ChartsManager.updateCharts);
+                }
+            } catch (e) {
+                console.error("[App] Dashboard Load Error", e);
+            }
+        }
 
-            } else if (SCHEMAS[viewName]) {
-                const data = DataManager.getAll(viewName);
+        /**
+         * loadListView() - Affiche une liste (ex: liste d'influenceurs)
+         * @param {string} viewName 
+         * @param {HTMLElement} container 
+         */
+        async loadListView(viewName, container) {
+            try {
+                const data = await DataManager.getAll(viewName);
                 container.innerHTML = Views.listView(viewName, data, SCHEMAS[viewName]);
+            } catch (e) {
+                console.error(`[App] Failed to load ${viewName}`, e);
+                container.innerHTML = `<div class="p-8 text-center text-red-500">Failed to load content</div>`;
             }
         }
 
-        updateKPIs() {
-            document.getElementById('kpi-users').innerText = DataManager.getAll('users').length;
-            document.getElementById('kpi-campaigns').innerText = DataManager.getAll('campaigns').filter(c => c.status === 'Active').length;
-            document.getElementById('kpi-revenue').innerText = '$' + DataManager.getAll('campaigns').reduce((acc, c) => acc + (c.budget || 0), 0).toLocaleString();
-            document.getElementById('kpi-publications').innerText = DataManager.getAll('publications').length;
+        /**
+         * updateKPIs() - Met à jour les chiffres en haut du dashboard
+         */
+        async updateKPIs() {
+            try {
+                // Try fetching stats from simplified endpoint
+                const stats = await DataManager.getStats();
+                let users = 0, campaigns = 0, revenue = 0, publications = 0;
+
+                if (stats && stats.total_influencers) {
+                    users = stats.total_influencers;
+                } else {
+                    const userList = await DataManager.getAll('users');
+                    users = userList.length;
+                }
+
+                // Fallback to manual calculation
+                const campaignList = await DataManager.getAll('campaigns');
+                const publicationList = await DataManager.getAll('publications');
+
+                campaigns = campaignList.filter(c => c.status === 'Active').length;
+                revenue = campaignList.reduce((acc, c) => acc + (c.budget ? parseFloat(c.budget) : 0), 0);
+                publications = publicationList.length;
+
+                // Animate numbers
+                if (window.UI && window.UI.animateCount) {
+                    UI.animateCount('kpi-users', users);
+                    UI.animateCount('kpi-campaigns', campaigns);
+                    UI.animateCount('kpi-revenue', '$' + revenue.toLocaleString());
+                    UI.animateCount('kpi-publications', publications);
+                } else {
+                    document.getElementById('kpi-users').innerText = users;
+                    document.getElementById('kpi-campaigns').innerText = campaigns;
+                    document.getElementById('kpi-revenue').innerText = '$' + revenue.toLocaleString();
+                    document.getElementById('kpi-publications').innerText = publications;
+                }
+            } catch (e) {
+                console.error("[App] Error updating KPIs", e);
+            }
         }
 
-        // CRUD Actions
-        delete(entity, id) {
+        /**
+         * delete() - Supprime un élément
+         * @param {string} entity 
+         * @param {number|string} id 
+         */
+        async delete(entity, id) {
             if (confirm(I18n.t('common.delete') + '?')) {
-                DataManager.delete(entity, id);
-                this.navigate(entity);
+                const success = await DataManager.delete(entity, id);
+                if (success) {
+                    if (window.UI) UI.showToast(`${entity} deleted successfully`, 'success');
+                    this.navigate(entity);
+                } else {
+                    if (window.UI) UI.showToast(`Failed to delete ${entity}`, 'error');
+                }
             }
         }
 
+        /**
+         * create() - Ouvre un formulaire pour ajouter un élément
+         * @param {string} entity 
+         */
         create(entity) {
             this.showForm(entity);
         }
 
-        edit(entity, id) {
-            const item = DataManager.getOne(entity, id);
-            this.showForm(entity, item);
+        /**
+         * CRUD: Edit entity.
+         * @param {string} entity 
+         * @param {number|string} id 
+         */
+        async edit(entity, id) {
+            try {
+                const item = await DataManager.getOne(entity, id);
+                if (item) this.showForm(entity, item);
+            } catch (e) {
+                console.error("[App] Edit Error", e);
+            }
         }
 
-        exportCSV(entity) {
-            const data = DataManager.getAll(entity);
+        /**
+         * Export entity data to CSV.
+         * @param {string} entity 
+         */
+        async exportCSV(entity) {
+            const data = await DataManager.getAll(entity);
             if (data.length === 0) return alert('No data to export');
 
             const headers = Object.keys(data[0]).join(',');
@@ -123,49 +227,61 @@
             document.body.removeChild(link);
         }
 
-        details(entity, id) {
-            const item = DataManager.getOne(entity, id);
-            if (!item) return;
+        /**
+         * Show details modal.
+         * @param {string} entity 
+         * @param {number|string} id 
+         */
+        async details(entity, id) {
+            try {
+                const item = await DataManager.getOne(entity, id);
+                if (!item) return;
 
-            const html = `
-                <div class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
-                    <div class="bg-gray-800 border border-gray-700 bg-opacity-100 rounded-xl w-full max-w-2xl shadow-2xl relative overflow-hidden" id="print-area">
-                        <div class="p-8">
-                            <div class="flex justify-between items-start mb-6 border-b border-gray-700 pb-4">
-                                <div>
-                                    <h1 class="text-3xl font-bold text-white mb-2">${I18n.t('nav.' + entity)} Details</h1>
-                                    <p class="text-gray-400">ID: #${item.id}</p>
-                                </div>
-                                <div class="bg-brand-600 text-white px-3 py-1 rounded text-sm font-mono">CONFIDENTIAL</div>
-                            </div>
-                            
-                            <div class="grid grid-cols-2 gap-6">
-                                ${Object.entries(item).map(([key, value]) => `
+                const html = `
+                    <div class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+                        <div class="glass-panel text-white p-0 rounded-xl w-full max-w-2xl shadow-2xl relative overflow-hidden anim-scale-up" id="print-area">
+                            <div class="p-8">
+                                <div class="flex justify-between items-start mb-6 border-b border-gray-700 pb-4">
                                     <div>
-                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">${key}</label>
-                                        <div class="text-lg text-white font-medium break-words">${value}</div>
+                                        <h1 class="text-3xl font-bold text-white mb-2">${I18n.t('nav.' + entity)} Details</h1>
+                                        <p class="text-gray-400">ID: #${item.id}</p>
                                     </div>
-                                `).join('')}
+                                    <div class="bg-brand-600 text-white px-3 py-1 rounded text-sm font-mono">CONFIDENTIAL</div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-6">
+                                    ${Object.entries(item).map(([key, value]) => `
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">${key}</label>
+                                            <div class="text-lg text-white font-medium break-words">${value || '-'}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+
+                                <div class="mt-8 pt-6 border-t border-gray-700 text-xs text-gray-500 flex justify-between">
+                                    <span>Generated by InfluencerDB</span>
+                                    <span>${new Date().toLocaleDateString()}</span>
+                                </div>
                             </div>
 
-                            <div class="mt-8 pt-6 border-t border-gray-700 text-xs text-gray-500 flex justify-between">
-                                <span>Generated by InfluencerDB</span>
-                                <span>${new Date().toLocaleDateString()}</span>
+                            <div class="bg-gray-900 px-8 py-4 flex justify-end gap-3 print:hidden">
+                                <button onclick="window.app.closeModal()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">${I18n.t('common.cancel')}</button>
+                                <button onclick="window.app.printDetails()" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium shadow-lg flex items-center gap-2">
+                                     <i class="fas fa-file-pdf"></i> Save as PDF
+                                </button>
                             </div>
-                        </div>
-
-                        <div class="bg-gray-900 px-8 py-4 flex justify-end gap-3 print:hidden">
-                            <button onclick="document.querySelector('.fixed').remove()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">${I18n.t('common.cancel')}</button>
-                            <button onclick="window.app.printDetails()" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium shadow-lg flex items-center gap-2">
-                                 <i class="fas fa-file-pdf"></i> Save as PDF
-                            </button>
                         </div>
                     </div>
-                </div>
-            `;
-            document.getElementById('modal-container').innerHTML = html;
+                `;
+                document.getElementById('modal-container').innerHTML = html;
+            } catch (e) {
+                console.error("[App] Details Error", e);
+            }
         }
 
+        /**
+         * Print details modal content
+         */
         printDetails() {
             const content = document.getElementById('print-area').innerHTML;
             const printWindow = window.open('', '', 'height=600,width=800');
@@ -176,16 +292,33 @@
             printWindow.document.write('<style>.print\\:hidden { display: none !important; } * { color: black !important; background: white !important; border-color: #ddd !important; } </style>');
             printWindow.document.write('</body></html>');
             printWindow.document.close();
-            printWindow.print();
+            // Allow time for styles to load
+            setTimeout(() => {
+                printWindow.print();
+            }, 500);
         }
 
+        /**
+         * Close any open modal
+         */
+        closeModal() {
+            document.getElementById('modal-container').innerHTML = '';
+        }
+
+        /**
+         * Show Add/Edit Form Modal.
+         * @param {string} entity 
+         * @param {Object|null} item - Item to edit, or null for create
+         */
         showForm(entity, item = null) {
             const fields = SCHEMAS[entity];
+            if (!fields) return;
+
             const isEdit = !!item;
 
             const formHtml = `
                 <div class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center fade-in">
-                    <div class="bg-gray-800 border border-gray-700 p-8 rounded-xl w-full max-w-md shadow-2xl relative">
+                    <div class="glass-panel p-8 rounded-xl w-full max-w-md shadow-2xl relative anim-scale-up">
                         <h2 class="text-2xl font-bold text-white mb-6">${isEdit ? I18n.t('common.edit') : I18n.t('common.add')} ${I18n.t('nav.' + entity)}</h2>
                         <form id="crudForm" class="space-y-4">
                             ${fields.map(field => `
@@ -196,7 +329,7 @@
                                 </div>
                             `).join('')}
                             <div class="flex justify-end gap-3 mt-8">
-                                <button type="button" onclick="document.querySelector('.fixed').remove()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">${I18n.t('common.cancel')}</button>
+                                <button type="button" onclick="window.app.closeModal()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">${I18n.t('common.cancel')}</button>
                                 <button type="submit" class="px-6 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium shadow-lg shadow-brand-600/20">${I18n.t('common.save')}</button>
                             </div>
                         </form>
@@ -207,22 +340,28 @@
             const modalContainer = document.getElementById('modal-container');
             modalContainer.innerHTML = formHtml;
 
-            document.getElementById('crudForm').addEventListener('submit', (e) => {
+            document.getElementById('crudForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const formData = new FormData(e.target);
                 const data = Object.fromEntries(formData.entries());
 
+                // Type conversions
                 if (data.budget) data.budget = Number(data.budget);
                 if (data.followers) data.followers = Number(data.followers);
 
-                if (isEdit) {
-                    DataManager.update(entity, item.id, data);
-                } else {
-                    DataManager.create(entity, data);
+                try {
+                    if (isEdit) {
+                        await DataManager.update(entity, item.id, data);
+                        if (window.UI) UI.showToast(`${entity} updated successfully`, 'success');
+                    } else {
+                        await DataManager.create(entity, data);
+                        if (window.UI) UI.showToast(`${entity} created successfully`, 'success');
+                    }
+                    modalContainer.innerHTML = '';
+                    this.navigate(entity);
+                } catch (err) {
+                    if (window.UI) UI.showToast('Operation Failed', 'error');
                 }
-
-                modalContainer.innerHTML = '';
-                this.navigate(entity);
             });
         }
     }

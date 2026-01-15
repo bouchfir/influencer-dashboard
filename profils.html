@@ -8,31 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body {
-            font-family: 'Outfit', sans-serif;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #1f2937;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #4b5563;
-            border-radius: 4px;
-        }
-
-        .glass-panel {
-            background: rgba(31, 41, 55, 0.7);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(75, 85, 99, 0.4);
-        }
-    </style>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -51,7 +28,8 @@
 <body class="bg-dark-bg text-gray-100 font-sans">
 
     <!-- Top Navigation -->
-    <nav class="bg-dark-surface border-b border-gray-700 h-16 flex items-center justify-between px-6 sticky top-0 z-50">
+    <nav
+        class="bg-dark-surface border-b border-gray-700 h-16 flex items-center justify-between px-6 sticky top-0 z-50 glass-panel">
         <div class="flex items-center gap-3">
             <div
                 class="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center text-white font-bold">
@@ -61,7 +39,7 @@
         <div class="flex items-center gap-4">
             <span id="welcomeUser" class="text-sm text-gray-400">Welcome</span>
             <button id="logoutBtn"
-                class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors text-sm">
+                class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors text-sm btn-ripple">
                 <i class="fas fa-sign-out-alt mr-2"></i> Logout
             </button>
         </div>
@@ -70,7 +48,7 @@
     <main class="p-6 max-w-7xl mx-auto space-y-6">
 
         <!-- Header Profile Card -->
-        <div class="glass-panel p-8 rounded-2xl flex flex-col md:flex-row items-center gap-8">
+        <div class="glass-panel p-8 rounded-2xl flex flex-col md:flex-row items-center gap-8 anim-scale-up">
             <div class="w-32 h-32 rounded-full ring-4 ring-brand-500 p-1">
                 <img src="https://ui-avatars.com/api/?name=User&background=6366f1&color=fff" id="avatar"
                     class="w-full h-full rounded-full object-cover">
@@ -99,8 +77,8 @@
                 </div>
             </div>
             <div>
-                <button
-                    class="px-6 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl shadow-lg shadow-brand-600/20 font-medium transition-all transform hover:-translate-y-1">
+                <button id="editProfileBtn"
+                    class="px-6 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl shadow-lg shadow-brand-600/20 font-medium transition-all transform hover:-translate-y-1 btn-ripple">
                     Edit Profile
                 </button>
             </div>
@@ -125,10 +103,77 @@
             </div>
         </div>
 
+        <!-- Edit Profile Modal -->
+        <div id="editModal"
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center fade-in">
+            <div
+                class="glass-panel p-8 rounded-2xl w-full max-w-lg relative mx-4 border border-gray-700 shadow-2xl anim-scale-up">
+                <h2 class="text-2xl font-bold text-white mb-6 border-b border-gray-700 pb-2">Edit Profile</h2>
+                <form id="editForm" class="space-y-4">
+                    <!-- Avatar Upload -->
+                    <div class="flex flex-col items-center gap-4 mb-6">
+                        <div
+                            class="w-24 h-24 rounded-full overflow-hidden border-4 border-brand-500 shadow-lg relative group">
+                            <img id="previewAvatar" src="" class="w-full h-full object-cover">
+                            <div
+                                class="absolute inset-0 bg-black/50 hidden group-hover:flex items-center justify-center text-xs text-white">
+                                Change</div>
+                        </div>
+                        <label
+                            class="cursor-pointer bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm border border-gray-600 transition-colors">
+                            <i class="fas fa-camera mr-2"></i> Upload Photo
+                            <input type="file" id="avatarInput" accept="image/*" class="hidden" />
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label
+                                class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Username</label>
+                            <input type="text" id="editUsername"
+                                class="w-full px-4 py-2 rounded-lg bg-gray-900 border border-gray-700 text-gray-400 cursor-not-allowed text-sm"
+                                disabled>
+                        </div>
+                        <div>
+                            <label
+                                class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Niche</label>
+                            <select id="editNiche"
+                                class="w-full px-4 py-2 rounded-lg bg-gray-900 border border-gray-700 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none text-sm">
+                                <option>Fashion</option>
+                                <option>Tech</option>
+                                <option>Food</option>
+                                <option>Lifestyle</option>
+                                <option>Gaming</option>
+                                <option>Beauty</option>
+                                <option>Travel</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Platform
+                            Link</label>
+                        <input type="url" id="editPlatform"
+                            class="w-full px-4 py-2 rounded-lg bg-gray-900 border border-gray-700 text-white focus:ring-2 focus:ring-brand-500 focus:outline-none text-sm"
+                            placeholder="https://instagram.com/user">
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-8 pt-4 border-t border-gray-700">
+                        <button type="button" id="cancelEdit"
+                            class="px-5 py-2 text-gray-400 hover:text-white transition-colors text-sm font-medium">Cancel</button>
+                        <button type="submit"
+                            class="px-6 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg shadow-lg shadow-brand-600/20 font-medium transition-all transform hover:-translate-y-0.5 text-sm">Save
+                            Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </main>
 
     <!-- Dependencies -->
     <script src="assets/js/data.js"></script>
+    <script src="assets/js/ui.js"></script>
     <script src="assets/js/auth.js?v=4"></script>
     <script src="assets/js/profile.js"></script>
 </body>

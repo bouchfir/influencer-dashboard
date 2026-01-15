@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script>
     // Immediate Auth Check
@@ -87,7 +88,7 @@
   <div class="flex h-screen">
     <!-- Sidebar -->
     <aside
-      class="w-64 bg-dark-surface border-r border-dark-border flex flex-col transition-all duration-300 transform hidden md:flex"
+      class="fixed inset-y-0 left-0 w-64 bg-dark-surface border-r border-dark-border flex flex-col transition-transform duration-300 transform -translate-x-full md:translate-x-0 md:static z-50 shadow-2xl md:shadow-none"
       id="sidebar">
       <div class="p-6 flex items-center gap-3 border-b border-dark-border">
         <div
@@ -99,32 +100,32 @@
 
       <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
         <a href="#" data-view="dashboard"
-          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group active">
+          class="nav-link btn-ripple flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group active">
           <i class="fas fa-chart-pie w-5 group-hover:text-brand-500 transition-colors"></i>
           <span data-i18n="nav.dashboard">Dashboard</span>
         </a>
         <a href="#" data-view="users"
-          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          class="nav-link btn-ripple flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
           <i class="fas fa-users w-5 group-hover:text-brand-500 transition-colors"></i>
           <span data-i18n="nav.users">Users</span>
         </a>
         <a href="#" data-view="influencers"
-          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          class="nav-link btn-ripple flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
           <i class="fas fa-star w-5 group-hover:text-brand-500 transition-colors"></i>
           <span data-i18n="nav.influencers">Influencers</span>
         </a>
         <a href="#" data-view="publications"
-          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          class="nav-link btn-ripple flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
           <i class="fas fa-share-alt w-5 group-hover:text-brand-500 transition-colors"></i>
           <span data-i18n="nav.publications">Publications</span>
         </a>
         <a href="#" data-view="sponsors"
-          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          class="nav-link btn-ripple flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
           <i class="fas fa-handshake w-5 group-hover:text-brand-500 transition-colors"></i>
           <span data-i18n="nav.sponsors">Sponsors</span>
         </a>
         <a href="#" data-view="campaigns"
-          class="nav-link flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
+          class="nav-link btn-ripple flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all group">
           <i class="fas fa-bullhorn w-5 group-hover:text-brand-500 transition-colors"></i>
           <span data-i18n="nav.campaigns">Campaigns</span>
         </a>
@@ -143,7 +144,8 @@
     <div class="flex-1 flex flex-col min-w-0 bg-dark-bg">
 
       <!-- Navbar -->
-      <header class="h-16 bg-dark-surface border-b border-dark-border flex items-center justify-between px-6 z-10">
+      <header
+        class="h-16 bg-dark-surface border-b border-dark-border flex items-center justify-between px-6 z-10 glass-panel sticky top-0">
         <div class="flex items-center gap-4">
           <button id="sidebarToggle" class="md:hidden text-gray-400 hover:text-white">
             <i class="fas fa-bars text-xl"></i>
@@ -193,11 +195,12 @@
 
   <!-- Scripts -->
   <!-- Scripts: Loaded Sequentially for compatibility -->
+  <script src="assets/js/data.js"></script>
   <script src="assets/js/auth.js"></script>
   <script src="assets/js/i18n.js"></script>
-  <script src="assets/js/data.js"></script>
   <script src="assets/js/charts.js"></script>
   <script src="assets/js/views.js"></script>
+  <script src="assets/js/ui.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 

@@ -1,185 +1,217 @@
-// auth.js - Compatible with file:// protocol (No Modules)
-
+/**
+ * auth.js - API Authentication Module
+ * Handles login, registration, logout, and session management.
+ */
 (function (window) {
+    'use strict';
 
-    // Dependencies
-    // DataManager is expected to be loaded before this file from data.js
+    // Configuration
+    const API_URL = 'http://127.0.0.1:8000/api/auth';
+    const USERS_API = 'http://127.0.0.1:8000/api/users';
 
-    function checkAuth() {
+    /**
+     * Authenticate user with username and password.
+     * @param {string} username 
+     * @param {string} password 
+     * @returns {Promise<Object>} Result object { success, redirect?, message? }
+     */
+    async function login(username, password) {
         try {
-            const userStr = localStorage.getItem('currentUser');
-            if (!userStr) {
-                const path = window.location.pathname;
-                const file = path.split('/').pop();
-                // If not on login or register page, redirect
-                if (!path.includes('index.html') && !path.includes('register.html') && file !== '' && file !== 'register.html') {
-                    console.log('No user found, redirecting to login');
-                    window.location.href = 'index.html';
+            const res = await fetch(`${API_URL}/login/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                // Store tokens
+                localStorage.setItem('accessToken', data.access);
+                localStorage.setItem('refreshToken', data.refresh);
+
+                // Update DataManager token if available
+                if (window.DataManager) {
+                    window.DataManager.token = data.access;
                 }
-                return null;
+
+                // Fetch User Details to determine Role and Redirect
+                const userRes = await fetch(`${USERS_API}/me/`, {
+                    headers: { 'Authorization': `Bearer ${data.access}` }
+                });
+
+                if (userRes.ok) {
+                    const user = await userRes.json();
+                    localStorage.setItem('currentUser', JSON.stringify(user));
+
+                    const redirect = user.role === 'admin' ? 'dashboard.html' : 'profils.html';
+                    return { success: true, redirect };
+                }
             }
-            return JSON.parse(userStr);
+            return { success: false, message: data.detail || 'Invalid credentials' };
         } catch (e) {
-            console.error('Auth Check Error:', e);
+            console.error('[Auth] Login error:', e);
+            return { success: false, message: 'Server error' };
+        }
+    }
+
+    /**
+     * Register a new user.
+     * @param {Object} data - User registration data
+     * @returns {Promise<Object>} Result object
+     */
+    async function register(data) {
+        try {
+            const res = await fetch(`${API_URL}/register/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await res.json();
+
+            if (res.ok) {
+                // Auto-login after successful registration
+                return await login(data.username, data.password);
+            }
+
+            // Format error messages from backend
+            let msg = 'Registration failed';
+            if (result.username) msg = `Username: ${result.username[0]}`;
+            if (result.email) msg = `Email: ${result.email[0]}`;
+
+            return { success: false, message: msg };
+        } catch (e) {
+            console.error('[Auth] Register error:', e);
+            return { success: false, message: 'Server error' };
+        }
+    }
+
+    /**
+     * Check authentication status and redirect if necessary.
+     * @returns {Object|null} Current user object or null
+     */
+    function checkAuth() {
+        const userStr = localStorage.getItem('currentUser');
+        const token = localStorage.getItem('accessToken');
+
+        // Allow public pages
+        const path = window.location.pathname;
+        const file = path.split('/').pop();
+        const publicPages = ['index.html', 'register.html', ''];
+
+        if (!userStr || !token) {
+            // Check if current page is NOT public
+            if (!publicPages.includes(file) && !path.endsWith('/')) {
+                window.location.href = 'index.html';
+            }
             return null;
         }
+        return JSON.parse(userStr);
     }
 
-    function login(username, password) {
-        if (!username || !password) return { success: false, message: 'Missing fields' };
-
-        const u = username.trim();
-        const p = password.trim();
-
-        // Admin hardcoded check
-        if (u === 'admin' && p === 'admin') {
-            const user = { username: 'admin', role: 'admin', name: 'Administrator' };
-            localStorage.setItem('currentUser', JSON.stringify(user));
-            return { success: true, redirect: 'dashboard.html' };
-        }
-
-        // Check against DataManager users
-        if (window.DataManager) {
-            const users = window.DataManager.getAll('users');
-            const user = users.find(user => user.username === u && user.password === p);
-            if (user) {
-                // Remove password before session storage
-                const sessionUser = { ...user };
-                delete sessionUser.password;
-                localStorage.setItem('currentUser', JSON.stringify(sessionUser));
-
-                // Redirect based on role
-                const redirect = user.role === 'admin' ? 'dashboard.html' : 'profils.html';
-                return { success: true, redirect: redirect };
-            }
-        }
-
-        return { success: false, message: 'Identifiants incorrects' };
-    }
-
-    function register(data) {
-        if (!window.DataManager) {
-            return { success: false, message: 'System Error: DataManager not loaded' };
-        }
-
-        const users = window.DataManager.getAll('users');
-        if (users.some(u => u.username === data.username)) {
-            return { success: false, message: 'Username already taken' };
-        }
-
-        // Create User Entry
-        const newUser = {
-            id: Date.now(),
-            username: data.username,
-            email: data.email,
-            password: data.password, // In a real app, hash this!
-            role: 'influenceur',
-            platformLink: data.platformLink,
-            niche: data.niche
-        };
-
-        window.DataManager.create('users', newUser);
-
-        // Also create an Influencer Profile entry for stats
-        const newProfile = {
-            id: Date.now() + 1,
-            userId: newUser.id,
-            name: data.username,
-            platform: data.platformLink.includes('instagram') ? 'Instagram' : 'Other',
-            followers: 0,
-            engagement: 0,
-            niche: data.niche
-        };
-        window.DataManager.create('influencers', newProfile);
-
-        // Auto login
-        delete newUser.password;
-        localStorage.setItem('currentUser', JSON.stringify(newUser));
-
-        return { success: true, redirect: 'profils.html' };
-    }
-
+    /**
+     * Clear session and redirect to login.
+     */
     function logout() {
         localStorage.removeItem('currentUser');
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
         window.location.href = 'index.html';
     }
 
-    // Expose to window
+    // Export Authentication API
     window.Auth = {
-        checkAuth,
         login,
         register,
-        logout
+        checkAuth,
+        logout,
+        getCurrentUser: checkAuth
     };
 
-    // Auto-init for Login & Register Pages
+    /**
+     * Bind UI events for Login and Register forms.
+     */
     function initAuthPages() {
         const loginForm = document.getElementById('loginForm');
         const registerForm = document.getElementById('registerForm');
 
         if (loginForm) {
-            loginForm.addEventListener('submit', function (e) {
+            loginForm.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                const uInput = document.getElementById('username');
-                const pInput = document.getElementById('password');
+                const u = document.getElementById('username')?.value;
+                const p = document.getElementById('password')?.value;
+                const btn = loginForm.querySelector('button');
                 const errorDiv = document.getElementById('errorMsg');
 
+                if (btn) btn.innerText = 'Log in...';
                 if (errorDiv) errorDiv.classList.add('hidden');
 
-                const result = login(uInput.value, pInput.value);
+                const result = await login(u, p);
 
                 if (result.success) {
-                    const btn = loginForm.querySelector('button');
-                    if (btn) btn.innerText = 'Connexion...';
-                    setTimeout(function () { window.location.href = result.redirect; }, 500);
+                    if (window.UI) UI.showToast('Login successful!', 'success');
+                    setTimeout(() => window.location.href = result.redirect, 500);
                 } else {
+                    if (btn) btn.innerText = 'Sign In';
+                    if (window.UI) UI.showToast(result.message, 'error');
                     if (errorDiv) {
                         errorDiv.innerText = result.message;
                         errorDiv.classList.remove('hidden');
-                    } else { alert(result.message); }
+                    }
                 }
             });
         }
 
         if (registerForm) {
-            registerForm.addEventListener('submit', function (e) {
+            registerForm.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                const data = {
+
+                // Construct payload
+                const payload = {
                     username: document.getElementById('username').value,
                     email: document.getElementById('email').value,
-                    platformLink: document.getElementById('platformLink').value,
-                    niche: document.getElementById('niche').value,
-                    password: document.getElementById('password').value
+                    password: document.getElementById('password').value,
+                    niche: document.getElementById('niche')?.value,
+                    platformLink: document.getElementById('platformLink')?.value,
+                    followers: 0,
+                    engagement: 0,
+                    role: 'influenceur'
                 };
 
-                const errorDiv = document.getElementById('errorMsg');
-                if (errorDiv) errorDiv.classList.add('hidden');
+                // Handle optional number inputs safely
+                const followersInput = document.getElementById('followers');
+                if (followersInput && followersInput.value) {
+                    payload.followers = parseInt(followersInput.value);
+                }
 
-                const result = register(data);
+                const engagementInput = document.getElementById('engagement');
+                if (engagementInput && engagementInput.value) {
+                    payload.engagement = parseFloat(engagementInput.value);
+                }
+
+                const btn = registerForm.querySelector('button');
+                if (btn) btn.innerText = 'Registering...';
+
+                const result = await register(payload);
 
                 if (result.success) {
-                    const btn = registerForm.querySelector('button');
-                    if (btn) btn.innerText = 'Creating Account...';
-                    setTimeout(function () { window.location.href = result.redirect; }, 800);
+                    if (window.UI) UI.showToast('Account created!', 'success');
+                    setTimeout(() => window.location.href = result.redirect, 500);
                 } else {
-                    if (errorDiv) {
-                        errorDiv.innerText = result.message;
-                        errorDiv.classList.remove('hidden');
-                    } else { alert(result.message); }
+                    if (btn) btn.innerText = 'Create Account';
+                    if (window.UI) UI.showToast(result.message, 'error');
                 }
             });
         }
 
-        // Logout buttons
         const logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) {
-            logoutBtn.addEventListener('click', function (e) {
-                e.preventDefault();
-                logout();
-            });
+            logoutBtn.addEventListener('click', logout);
         }
     }
 
+    // Initialize when DOM is ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initAuthPages);
     } else {

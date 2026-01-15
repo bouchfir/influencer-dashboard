@@ -1,75 +1,165 @@
-// data.js - No Module
+/**
+ * data.js - API Client Module
+ * Handles all HTTP requests to the backend API.
+ */
 (function (window) {
-    const ENTITIES = ['users', 'influencers', 'publications', 'sponsors', 'campaigns'];
+    'use strict';
 
-    async function fetchSeed(entity) {
-        try {
-            const res = await fetch(`assets/data/${entity}.json`);
-            if (!res.ok) throw new Error('Failed to load');
-            return await res.json();
-        } catch (e) {
-            console.warn(`Could not load seed for ${entity}`, e);
-            return [];
-        }
-    }
+    // API Base URL - Update this for production environments
+    const API_URL = 'http://127.0.0.1:8000/api';
 
     const DataManager = {
+        token: localStorage.getItem('accessToken'),
+
+        /**
+         * Computes headers for requests, including Authorization if token exists.
+         * @returns {Object} Headers object
+         */
+        getHeaders() {
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            if (this.token) {
+                headers['Authorization'] = `Bearer ${this.token}`;
+            }
+            return headers;
+        },
+
+        /**
+         * Initialize the DataManager.
+         */
         async init() {
-            for (const entity of ENTITIES) {
-                if (!localStorage.getItem(entity)) {
-                    // Try fetch, if fails (legacy file protocol constraints), use empty array or hardcoded fallback
-                    const data = await fetchSeed(entity);
-                    if (data.length > 0) {
-                        localStorage.setItem(entity, JSON.stringify(data));
-                    } else {
-                        // Fallback seeds if fetch failed due to CORS
-                        this.seedFallback(entity);
+            // Placeholder for potential token refresh logic or initial config
+            this.token = localStorage.getItem('accessToken');
+        },
+
+        /**
+         * Fetch all records for a given entity.
+         * @param {string} entity - The resource name (e.g., 'users', 'influencers')
+         * @returns {Promise<Array>} List of records
+         */
+        async getAll(entity) {
+            try {
+                const res = await fetch(`${API_URL}/${entity}/`, {
+                    headers: this.getHeaders()
+                });
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        return []; // Token expired or unauthorized
                     }
+                    throw new Error(`Failed to fetch ${entity}`);
                 }
+                const data = await res.json();
+
+                // Support for DRF pagination usually returning { results: [] }
+                if (data.results && Array.isArray(data.results)) {
+                    return data.results;
+                }
+                return data;
+            } catch (e) {
+                console.error(`[DataManager] Error fetching ${entity}:`, e);
+                return [];
             }
         },
 
-        seedFallback(entity) {
-            // Minimal fallback data so the app works even if file:// blocks JSON fetch
-            let data = [];
-            if (entity === 'users') data = [{ "id": 1, "username": "admin", "role": "admin" }];
-            if (entity === 'influencers') data = [{ "id": 1, "name": "Sarah", "platform": "Instagram", "followers": 1000 }];
-            if (data.length > 0) localStorage.setItem(entity, JSON.stringify(data));
+        /**
+         * Fetch a single record by ID.
+         * @param {string} entity - The resource name
+         * @param {number|string} id - The record ID
+         * @returns {Promise<Object|null>} The record or null if not found
+         */
+        async getOne(entity, id) {
+            try {
+                const res = await fetch(`${API_URL}/${entity}/${id}/`, {
+                    headers: this.getHeaders()
+                });
+                if (!res.ok) throw new Error('Not found');
+                return await res.json();
+            } catch (e) {
+                console.error(`[DataManager] Error fetching ${entity}/${id}:`, e);
+                return null;
+            }
         },
 
-        getAll(entity) {
-            const data = localStorage.getItem(entity);
-            return data ? JSON.parse(data) : [];
+        /**
+         * Create a new record.
+         * @param {string} entity - The resource name
+         * @param {Object} data - The data to create
+         * @returns {Promise<Object>} The created record
+         */
+        async create(entity, data) {
+            try {
+                const res = await fetch(`${API_URL}/${entity}/`, {
+                    method: 'POST',
+                    headers: this.getHeaders(),
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(JSON.stringify(err));
+                }
+                return await res.json();
+            } catch (e) {
+                console.error(`[DataManager] Error creating ${entity}:`, e);
+                throw e;
+            }
         },
 
-        getOne(entity, id) {
-            const list = this.getAll(entity);
-            return list.find(item => item.id == id);
+        /**
+         * Update an existing record.
+         * @param {string} entity - The resource name
+         * @param {number|string} id - The record ID
+         * @param {Object} data - The data to update
+         * @returns {Promise<Object>} The updated record
+         */
+        async update(entity, id, data) {
+            try {
+                const res = await fetch(`${API_URL}/${entity}/${id}/`, {
+                    method: 'PATCH',
+                    headers: this.getHeaders(),
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) throw new Error('Update failed');
+                return await res.json();
+            } catch (e) {
+                console.error(`[DataManager] Error updating ${entity}/${id}:`, e);
+                throw e;
+            }
         },
 
-        create(entity, item) {
-            const list = this.getAll(entity);
-            item.id = Date.now();
-            list.push(item);
-            localStorage.setItem(entity, JSON.stringify(list));
-            return item;
+        /**
+         * Delete a record.
+         * @param {string} entity - The resource name
+         * @param {number|string} id - The record ID
+         * @returns {Promise<boolean>} True if successful
+         */
+        async delete(entity, id) {
+            try {
+                const res = await fetch(`${API_URL}/${entity}/${id}/`, {
+                    method: 'DELETE',
+                    headers: this.getHeaders()
+                });
+                return res.ok;
+            } catch (e) {
+                console.error(`[DataManager] Error deleting ${entity}/${id}:`, e);
+                return false;
+            }
         },
 
-        update(entity, id, updates) {
-            let list = this.getAll(entity);
-            const idx = list.findIndex(item => item.id == id);
-            if (idx !== -1) {
-                list[idx] = { ...list[idx], ...updates };
-                localStorage.setItem(entity, JSON.stringify(list));
-                return list[idx];
+        /**
+         * Fetch statistics specifically for influencers/dashboard.
+         * @returns {Promise<Object|null>} Stats object
+         */
+        async getStats() {
+            try {
+                const res = await fetch(`${API_URL}/influencers/stats/`, {
+                    headers: this.getHeaders()
+                });
+                if (res.ok) return await res.json();
+            } catch (e) {
+                // Silent failure for stats
             }
             return null;
-        },
-
-        delete(entity, id) {
-            let list = this.getAll(entity);
-            list = list.filter(item => item.id != id);
-            localStorage.setItem(entity, JSON.stringify(list));
         }
     };
 

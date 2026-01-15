@@ -1,7 +1,20 @@
-// views.js - No Module
+/**
+ * views.js - UI Templates Module
+ * Contains template functions for rendering different views.
+ */
 (function (window) {
-    const t = window.I18n.t; // Dependency on I18n
+    'use strict';
 
+    // Dependency on specific I18n implementation
+    const t = window.I18n ? window.I18n.t : (key) => key;
+
+    /**
+     * Helper to generate KPI Card HTML.
+     * @param {string} key - Translation key suffix
+     * @param {string} colorClass - Tailwind bg color class
+     * @param {string} icon - FontAwesome icon class
+     * @returns {string} HTML string
+     */
     function kpiCard(key, colorClass, icon) {
         return `
             <div class="glass-panel p-6 rounded-xl flex items-center justify-between hover:translate-y-[-2px] transition-transform duration-300">
@@ -17,10 +30,12 @@
     }
 
     const Views = {
-        dashboard: () => {
-            // Fetch real influencers
-            const influencers = window.DataManager ? window.DataManager.getAll('influencers') : [];
-
+        /**
+         * Render the Dashboard view.
+         * @param {Array} influencers - List of influencers for the filter dropdown.
+         * @returns {string} HTML content
+         */
+        dashboard: (influencers = []) => {
             const options = influencers.map(inf =>
                 `<option value="${inf.id}">${inf.name || inf.username || 'Unknown'}</option>`
             ).join('');
@@ -38,6 +53,7 @@
                     </div>
                 </div>
             </div>
+            
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 fade-in">
                 ${kpiCard('users', 'bg-blue-600', 'fas fa-users')}
                 ${kpiCard('campaigns', 'bg-purple-600', 'fas fa-bullhorn')}
@@ -66,29 +82,39 @@
                     <canvas id="chartLine"></canvas>
                 </div>
             </div>
+
             <div class="glass-panel p-6 rounded-xl fade-in mt-6" style="animation-delay: 0.3s">
                 <h3 class="text-lg font-semibold mb-4 text-white">Audience Demographics</h3>
                 <canvas id="chartScatter"></canvas>
             </div>
-        `;
+            `;
         },
 
+        /**
+         * Render a List View for a generic entity.
+         * @param {string} entity - Entity name (e.g. 'users')
+         * @param {Array} data - List of data objects
+         * @param {Array} fields - Fields to display
+         * @returns {string} HTML content
+         */
         listView: (entity, data, fields) => {
-            const headers = fields.map(f => `<th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">${f}</th>`).join('');
+            const headers = fields.map(f =>
+                `<th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">${f}</th>`
+            ).join('');
 
             const rows = data.map(item => `
-        <tr class="hover:bg-gray-800/50 transition-colors border-b border-gray-700">
-            ${fields.map(f => `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item[f]}</td>`).join('')}
-    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-        <button onclick="window.app.details('${entity}', ${item.id})" class="text-green-400 hover:text-green-300 mr-3" title="Details"><i class="fas fa-eye"></i></button>
-        <button onclick="window.app.edit('${entity}', ${item.id})" class="text-blue-400 hover:text-blue-300 mr-3" title="Edit"><i class="fas fa-edit"></i></button>
-        <button onclick="window.app.delete('${entity}', ${item.id})" class="text-red-400 hover:text-red-300" title="Delete"><i class="fas fa-trash"></i></button>
-    </td>
-                </tr >
-        `).join('');
+                <tr class="hover:bg-gray-800/50 transition-colors border-b border-gray-700">
+                    ${fields.map(f => `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${item[f] || '-'}</td>`).join('')}
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button onclick="window.app.details('${entity}', ${item.id})" class="text-green-400 hover:text-green-300 mr-3" title="Details"><i class="fas fa-eye"></i></button>
+                        <button onclick="window.app.edit('${entity}', ${item.id})" class="text-blue-400 hover:text-blue-300 mr-3" title="Edit"><i class="fas fa-edit"></i></button>
+                        <button onclick="window.app.delete('${entity}', ${item.id})" class="text-red-400 hover:text-red-300" title="Delete"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
 
             return `
-        < div class="glass-panel rounded-xl overflow-hidden fade-in" >
+                <div class="glass-panel rounded-xl overflow-hidden fade-in">
                     <div class="p-6 flex justify-between items-center border-b border-gray-700">
                         <h2 class="text-xl font-bold text-white capitalize">${t('nav.' + entity)}</h2>
                         <div class="flex gap-3">
@@ -114,8 +140,8 @@
                         </table>
                     </div>
                     ${data.length === 0 ? '<div class="p-8 text-center text-gray-500">No data found</div>' : ''}
-                </div >
-        `;
+                </div>
+            `;
         }
     };
 
